@@ -89,6 +89,7 @@ public sealed class PianoRollSurface : Control
     private bool _clickedWasSelected;
     private Guid? _clickedNoteId;
     private Guid? _doubleClickNoteId;
+    private bool _selectionFromNoteCreation;
     private bool _rightPressWasEmpty;
     private bool _restoreNewNoteLengthOnRightUp;
     private DragMode _dragMode;
@@ -322,6 +323,8 @@ public sealed class PianoRollSurface : Control
         .FirstOrDefault(note => note.Id == _viewModel.Selection.PrimaryId);
 
     public int SelectedNoteCount => _viewModel.Selection.Count;
+
+    public bool ShowSelectionCount => !_selectionFromNoteCreation && SelectedNoteCount > 0;
 
     public bool TryGetSelectedTickRange(out long startTick, out long endTick)
     {
@@ -1415,14 +1418,19 @@ public sealed class PianoRollSurface : Control
     private NoteHit? HitTestNote(Point point)
     {
         var score = Score;
-        if (score is null)
+        if (score is null || point.X < 0 || point.Y < RulerHeight ||
+            point.Y >= RulerHeight + Rows.Count * RowHeight || IsOverRuler(point.Y))
         {
             return null;
         }
 
+        var pitch = Rows[PointToRow(point.Y)].Pitch;
         foreach (var note in score.Tracks.SelectMany(track => track.Notes).Reverse())
         {
-            if (TryGetNoteBounds(note, score.Timing.Ppq, out var bounds) && bounds.Contains(point))
+            // The visual inset is decoration, not an empty area for creating another note.
+            // Keep rows and note ends half-open so adjacent notes remain independently selectable.
+            if (note.Pitch == pitch && TryGetNoteBounds(note, score.Timing.Ppq, out var bounds) &&
+                point.X >= bounds.Left && point.X < bounds.Right)
             {
                 return new NoteHit(note, bounds);
             }
@@ -1453,13 +1461,24 @@ public sealed class PianoRollSurface : Control
     {
         var score = Score!;
         var snap = GetSnapTick(score);
+        var pitch = Rows[PointToRow(point.Y)].Pitch;
+        var startTick = Math.Max(0, FloorToGrid(XToTick(point.X, score.Timing.Ppq), snap));
+        // A short note can end inside a larger snap cell. Clicking the remainder must not stack duplicates.
+        var existing = score.Tracks.SelectMany(track => track.Notes).LastOrDefault(note =>
+            note.Pitch == pitch && note.StartTick == startTick);
+        if (existing is not null)
+        {
+            _viewModel.Selection.SetSingle(existing.Id);
+            RaiseSelectionChanged();
+            return;
+        }
         var rhythmTick = Math.Max(
             1,
             checked((long)Math.Round(score.Timing.Ppq * NewNoteLengthFactor)));
         var note = new NoteEvent
         {
-            Pitch = Rows[PointToRow(point.Y)].Pitch,
-            StartTick = Math.Max(0, FloorToGrid(XToTick(point.X, score.Timing.Ppq), snap)),
+            Pitch = pitch,
+            StartTick = startTick,
             RhythmTick = rhythmTick,
             DurationMode = DurationMode.Auto,
             Articulation = DefaultArticulation,
@@ -1468,13 +1487,14 @@ public sealed class PianoRollSurface : Control
                 rhythmTick * NoteDurationCalculator.GetGateRatio(DefaultArticulation))),
         };
 
+        _selectionFromNoteCreation = true;
         _viewModel.Selection.SetSingle(note.Id);
         if (_viewModel.AddNote(note))
         {
             SynchronizeViewModelScore();
             NoteCreated?.Invoke(this, new NoteCreatedEventArgs(note.Pitch));
         }
-        RaiseSelectionChanged();
+        RaiseSelectionChanged(fromNoteCreation: true);
     }
 
     private void ReplaceNote(NoteEvent replacement)
@@ -1516,8 +1536,9 @@ public sealed class PianoRollSurface : Control
         RaiseSelectionChanged();
     }
 
-    private void RaiseSelectionChanged()
+    private void RaiseSelectionChanged(bool fromNoteCreation = false)
     {
+        _selectionFromNoteCreation = fromNoteCreation;
         SelectedNoteChanged?.Invoke(this, EventArgs.Empty);
         InvalidateVisual();
     }

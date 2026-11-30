@@ -187,6 +187,7 @@
     <system:String x:Key="Editor_Layout88">88 keys</system:String>
     <system:String x:Key="Editor_LayoutUsed">Range</system:String>
     <system:String x:Key="Editor_HiddenNotes">{0} hidden</system:String>
+    <system:String x:Key="Editor_SelectedNotes">Selected notes: {0}</system:String>
     <system:String x:Key="Editor_NewNoteLength">New note</system:String>
     <system:String x:Key="Editor_Articulation">Articulation</system:String>
     <system:String x:Key="Editor_Legato">Legato</system:String>

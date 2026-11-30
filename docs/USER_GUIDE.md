@@ -35,6 +35,7 @@
 - 单击音符：选择并拖动；`Ctrl + 单击`追加或取消选择。
 - 左键双击音符：仅删除该音符，可用 `Ctrl + Z` 撤销。
 - 从空白处拖动：框选；`Ctrl + 框选`追加选择。
+- 主动选择或框选音符时，编辑区底部实时显示选中数量；取消选择或新建音符后自动聚焦时隐藏。数量不变时不会刷新文字。
 - `Ctrl + A`：全选音符。
 - `Ctrl + Shift + ← / →`：选择播放游标之前 / 游标及之后的音符。
 - `← / →`：按吸附网格移动选中音符；`Shift + ← / →`：移动一拍。
@@ -192,6 +193,7 @@ saved automatically. Existing configurations default to Classic blue.
 - Click empty grid space to create and audition a note; click and drag a note to select and move it.
 - Double-click a note to delete only that note; `Ctrl + Z` undoes deletion.
 - `Ctrl + click` and `Ctrl + marquee` add to the selection; `Ctrl + A` selects all notes.
+- The editor footer shows the count when selecting existing notes or using a marquee. It hides when selection is cleared or a newly created note receives automatic focus, and leaves the text unchanged when the count stays the same.
 - `Ctrl + Shift + Left/Right` selects notes before or at/after the playback cursor.
 - `Left/Right` nudges selected notes by the snap grid; add `Shift` to move one beat.
 - `Ctrl + drag` copies notes. `Delete` / `Backspace` removes them.

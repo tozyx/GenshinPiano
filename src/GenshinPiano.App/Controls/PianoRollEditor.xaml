@@ -799,6 +799,11 @@
                             </Canvas>
                         </Viewbox>
                     </Button>
+                    <ContentControl x:Name="SelectionCountIndicator"
+                                    Margin="12,0,0,0" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"
+                                    ContentStringFormat="{DynamicResource Editor_SelectedNotes}"
+                                    IsHitTestVisible="False" Focusable="False" Visibility="Collapsed" />
                 </StackPanel>
                 <StackPanel Grid.Column="1"
                             HorizontalAlignment="Right"

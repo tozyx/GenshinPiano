@@ -357,6 +357,12 @@ public partial class PianoRollEditor : UserControl
 
     private void Surface_OnSelectedNoteChanged(object? sender, EventArgs e)
     {
+        var showCount = Surface.ShowSelectionCount;
+        var visibility = showCount ? Visibility.Visible : Visibility.Collapsed;
+        if (SelectionCountIndicator.Visibility != visibility) SelectionCountIndicator.Visibility = visibility;
+        // Retain the hidden text and avoid replacing equal boxed counts on every selection notification.
+        if (showCount && !Equals(SelectionCountIndicator.Content, Surface.SelectedNoteCount))
+            SelectionCountIndicator.Content = Surface.SelectedNoteCount;
         if (Surface.SelectedNoteCount == 0)
         {
             SelectionLoopToggle.IsChecked = false;

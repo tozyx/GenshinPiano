@@ -187,6 +187,7 @@
     <system:String x:Key="Editor_Layout88">88 键</system:String>
     <system:String x:Key="Editor_LayoutUsed">音域</system:String>
     <system:String x:Key="Editor_HiddenNotes">隐藏 {0} 个</system:String>
+    <system:String x:Key="Editor_SelectedNotes">已选中 {0} 个音符</system:String>
     <system:String x:Key="Editor_NewNoteLength">新建长度</system:String>
     <system:String x:Key="Editor_Articulation">演奏法</system:String>
     <system:String x:Key="Editor_Legato">连奏</system:String>
