@@ -62,6 +62,25 @@ internal static class ThemePalette
         var resources = new ResourceDictionary();
         var accent = Brush(colors.Accent);
         resources["AccentBrush"] = accent;
+        // The game background can be light or dark independently of the app theme.
+        var (soft, approach, focus, ink) = scheme switch
+        {
+            AppColorScheme.Blue   => ("#B5E1FF", "#94BDE4", "#96DAFF", "#082953"),
+            AppColorScheme.Teal   => ("#AEF2E4", "#87C9C2", "#8EEDDC", "#053B40"),
+            AppColorScheme.Purple => ("#E1CEFF", "#BBA7DE", "#D6B6FF", "#34145F"),
+            AppColorScheme.Orange => ("#FFDBAC", "#E7B68F", "#FFCD8E", "#552506"),
+            AppColorScheme.Pink   => ("#FFCCE4", "#E9A1C4", "#FFABEA", "#601435"),
+            _ => throw new ArgumentOutOfRangeException(nameof(scheme)),
+        };
+        resources["OverlayAlignmentBrush"] = Brush(soft, .88);
+        resources["OverlayAlignmentEdgeBrush"] = Brush(ink, .7);
+        resources["OverlayApproachBrush"] = Brush(approach);
+        resources["OverlayFocusBrush"] = Brush(focus);
+        resources["OverlayFocusEdgeBrush"] = Brush(ink);
+        resources["OverlayIconBrush"] = Brush(soft);
+        resources["OverlayInkBrush"] = Brush(ink);
+        resources["OverlayKeyTextBrush"] = Brush(soft);
+        resources["OverlayKeyBackgroundBrush"] = Brush(approach, .18);
         resources["AccentSurfaceBrush"] = Brush(colors.AccentSurface);
         resources["AppBackgroundBrush"] = Brush(colors.Background);
         resources["SidebarBackgroundBrush"] = Brush(colors.Sidebar);

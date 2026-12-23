@@ -143,7 +143,7 @@ public partial class MainWindow : Window
         }
 
         handled = true;
-        Dispatcher.BeginInvoke(RestoreAndActivateFromSecondInstance, DispatcherPriority.Normal);
+        Dispatcher.BeginInvoke(RestoreAndActivate, DispatcherPriority.Normal);
         return IntPtr.Zero;
     }
 
@@ -644,7 +644,7 @@ public partial class MainWindow : Window
 
     public async Task HandleSingleInstanceRequestAsync(SingleInstanceRequest request)
     {
-        RestoreAndActivateFromSecondInstance();
+        RestoreAndActivate();
 
         if (request.IsElevated && !IsCurrentProcessElevated())
         {
@@ -688,7 +688,7 @@ public partial class MainWindow : Window
         await viewModel.OpenPathAsync(request.FilePath);
     }
 
-    private void RestoreAndActivateFromSecondInstance()
+    internal void RestoreAndActivate()
     {
         Show();
         if (WindowState == WindowState.Minimized)
@@ -699,7 +699,7 @@ public partial class MainWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         if (handle == IntPtr.Zero) return;
 
-        ShowWindow(handle, ShowWindowRestore);
+        if (WindowState != WindowState.Maximized) ShowWindow(handle, ShowWindowRestore);
         var activated = Activate();
         Focus();
         var foregroundSet = SetForegroundWindow(handle);
@@ -724,7 +724,7 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(
             DispatcherPriority.Background,
             () => { if (!IsActive) FlashTaskbar(handle); });
-        AppLogger.Info($"Restored main window for a second-instance request; foreground={IsActive}.");
+        AppLogger.Info($"Restored main window; foreground={IsActive}.");
     }
 
     private static void FlashTaskbar(IntPtr handle)
@@ -833,6 +833,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void InstrumentExit_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (System.Windows.Application.Current is App app)
+            app.UserSettingsService.SetExitWhenInstrumentCloses(InstrumentExitMenuItem.IsChecked);
+    }
+
     private void SettingsMenuItem_OnSubmenuOpened(object sender, RoutedEventArgs e)
     {
         MenuItem_OnSubmenuOpened(sender, e);
@@ -840,6 +846,7 @@ public partial class MainWindow : Window
         {
             if (System.Windows.Application.Current is App app)
             {
+                InstrumentExitMenuItem.IsChecked = app.UserSettingsService.Current.Practice.ExitWhenInstrumentCloses;
                 OcrCompletionNotificationMenuItem.IsChecked =
                     app.UserSettingsService.Current.Notifications.NotifyWhenOcrCompletes;
                 UpdatePianoRollFrameRateMenuChecks(

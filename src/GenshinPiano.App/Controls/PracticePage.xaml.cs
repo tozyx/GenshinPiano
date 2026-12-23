@@ -134,6 +134,7 @@ public partial class PracticePage : UserControl
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainWindowViewModel.IsPlaying) && _viewModel?.IsPlaying == true) _overlay?.Close();
         if (e.PropertyName == nameof(MainWindowViewModel.CurrentScore)) Reload();
     }
 
@@ -226,6 +227,7 @@ public partial class PracticePage : UserControl
 
     private async void StartPracticeButton_OnClick(object sender, RoutedEventArgs e)
     {
+        _overlay?.Close();
         Surface.Focus();
         if (_positioning) return;
         if (_session.IsRunning)
@@ -321,6 +323,7 @@ public partial class PracticePage : UserControl
 
     private void Reset()
     {
+        _overlay?.Close();
         CancelTimer();
         _navigationVersion++;
         _positioning = false;
@@ -454,6 +457,7 @@ public partial class PracticePage : UserControl
 
     private void PausePractice()
     {
+        _overlay?.Close();
         _navigationVersion++;
         _positioning = false;
         Surface.ClearPressedKeys();
@@ -481,6 +485,7 @@ public partial class PracticePage : UserControl
 
     private async void ReturnToBookmark_OnClick(object sender, RoutedEventArgs e)
     {
+        _overlay?.Close();
         if (!_session.ReturnToBookmark()) return;
         CancelTimer();
         Surface.ClearPressedKeys();
@@ -519,6 +524,7 @@ public partial class PracticePage : UserControl
     {
         var duration = TimeSpan.FromMilliseconds(220);
         var easing = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        GameOverlayButton.IsEnabled = !_session.IsRhythmGame;
         CalibrationButton.IsEnabled = _session.IsRhythmGame;
         RhythmGameSettingsButton.IsEnabled = _session.IsRhythmGame;
         CalibrationReveal.BeginAnimation(WidthProperty,

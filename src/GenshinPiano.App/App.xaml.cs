@@ -24,6 +24,7 @@ namespace GenshinPiano.App;
 public partial class App : System.Windows.Application
 {
     private WindowsGlobalEscapeListener? _escapeListener;
+    internal WindowsGlobalEscapeListener? PracticeInput => _escapeListener;
     private WindowsKeyboardInput? _keyboardInput;
     private WindowsMidiOutput? _midiOutput;
     private WindowsSampleAuditionOutput? _sampleAuditionOutput;

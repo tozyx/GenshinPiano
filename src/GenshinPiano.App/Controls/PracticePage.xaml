@@ -197,6 +197,9 @@
                 BorderThickness="0,1,0,0">
             <Grid>
                 <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                    <Button x:Name="GameOverlayButton" Padding="10,2" Margin="0,0,10,0"
+                            Focusable="False" Click="GameOverlay_OnClick"
+                            Content="{DynamicResource Overlay_Open}" ToolTip="{DynamicResource Overlay_Help}" />
                     <TextBlock x:Name="PracticeStatusText" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Text="{DynamicResource Practice_Ready}" />
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">

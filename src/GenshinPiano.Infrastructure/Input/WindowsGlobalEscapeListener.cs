@@ -32,6 +32,7 @@ public sealed class WindowsGlobalEscapeListener : IDisposable
     }
 
     public event EventHandler? EscapePressed;
+    public event Action<int, bool>? PracticeKeyChanged;
 
     public void Dispose()
     {
@@ -47,6 +48,21 @@ public sealed class WindowsGlobalEscapeListener : IDisposable
 
     private IntPtr OnKeyboardEvent(int code, IntPtr message, IntPtr data)
     {
+        // Only physical practice keys, while an overlay is subscribed.
+        if (code >= 0 && PracticeKeyChanged is { } practice &&
+            (Marshal.ReadInt32(data, 8) & 0x10) == 0) // LLKHF_INJECTED
+        {
+            var key = Marshal.ReadInt32(data);
+            var id = (int)message;
+            if ((key is VirtualKeyEscape or 0x74 or 0x75 or 0x78 or 0x79 ||
+                 "QWERTYUASDFGHJZXCVBNM".Contains((char)key)) &&
+                id is KeyDownMessage or KeyUpMessage or SystemKeyDownMessage or SystemKeyUpMessage)
+            {
+                try { practice(key, id is KeyDownMessage or SystemKeyDownMessage); }
+                catch { /* Do not propagate exceptions across the native callback. */ }
+            }
+        }
+
         if (code >= 0 && Marshal.ReadInt32(data) == VirtualKeyEscape)
         {
             var messageId = unchecked((int)message.ToInt64());

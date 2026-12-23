@@ -18,6 +18,8 @@ public sealed class PracticeSession(TimeProvider? timeProvider = null)
     private TimeSpan _origin;
 
     public IReadOnlyList<ScheduledKeyChange> Steps => _steps;
+    public event Action<GenshinKey>? NoteMissed;
+    public bool IsMatched(GenshinKey key) => _matched.Contains(key);
     public int Index { get; private set; }
     public int Bookmark { get; set; } = -1;
     public int Combo { get; private set; }
@@ -49,10 +51,12 @@ public sealed class PracticeSession(TimeProvider? timeProvider = null)
             _steps = ScorePlaybackPlanner.Create(score).Events.Where(step => step.KeysDown.Count > 0).ToArray();
     }
 
-    public void Start()
+    public void Start() => StartAt(null);
+
+    public void StartAt(TimeSpan? resumePosition)
     {
         if (IsRunning || CurrentStep is not { } step) return;
-        _origin = step.Offset - PreRoll;
+        _origin = resumePosition ?? step.Offset - PreRoll;
         _startedAt = _clock.GetTimestamp();
         IsPaused = false;
         IsRunning = true;
@@ -168,6 +172,9 @@ public sealed class PracticeSession(TimeProvider? timeProvider = null)
     {
         while (CurrentStep is { } step && PracticeTiming.IsMissed(judgmentPosition, step.Offset, Speed))
         {
+            if (NoteMissed is { } missed)
+                foreach (var key in step.KeysDown)
+                    if (!_matched.Contains(key)) missed(key);
             Attempts += step.KeysDown.Count - _matched.Count;
             Combo = 0;
             Advance();

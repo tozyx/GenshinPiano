@@ -1,0 +1,34 @@
+<Window x:Class="GenshinPiano.App.Dialogs.PracticeReturnWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" ResizeMode="NoResize" Background="Transparent"
+        AllowsTransparency="True" ShowInTaskbar="False" ShowActivated="False"
+        Topmost="True" Width="154" Height="48">
+    <Button x:Name="ReturnButton" Cursor="Hand" Focusable="False"
+            AutomationProperties.Name="{DynamicResource Overlay_ReturnButton}">
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <Border x:Name="Panel" CornerRadius="12" Background="#D7131D30" Padding="9,6">
+                    <Viewbox StretchDirection="DownOnly">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="22" Height="22">
+                                <Ellipse Stroke="#FFFFADA8" StrokeThickness="1.5"/>
+                                <Rectangle Width="9" Height="9" RadiusX="1" RadiusY="1" Fill="#FFFFADA8"/>
+                            </Grid>
+                            <TextBlock Margin="7,0,0,0" VerticalAlignment="Center" Foreground="White"
+                                       FontSize="12" Text="{DynamicResource Overlay_ReturnButton}"/>
+                        </StackPanel>
+                    </Viewbox>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Panel" Property="Background" Value="#F2653042"/>
+                    </Trigger>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Setter TargetName="Panel" Property="Opacity" Value="0.8"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Button.Template>
+    </Button>
+</Window>

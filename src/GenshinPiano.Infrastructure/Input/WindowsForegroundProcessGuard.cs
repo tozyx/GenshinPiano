@@ -69,7 +69,7 @@ public sealed class WindowsForegroundProcessGuard : IPlaybackFocusGuard
                             continue;
                         }
 
-                        _ = ShowWindowAsync(window, RestoreWindow);
+                        if (IsIconic(window)) _ = ShowWindowAsync(window, RestoreWindow);
                         if (SetForegroundWindow(window))
                         {
                             return true;
@@ -95,6 +95,9 @@ public sealed class WindowsForegroundProcessGuard : IPlaybackFocusGuard
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr windowHandle, out uint processId);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr windowHandle);
 
     private const int RestoreWindow = 9;
 

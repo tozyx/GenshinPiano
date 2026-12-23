@@ -472,6 +472,8 @@
                               IsCheckable="True"
                               IsChecked="{Binding IsEnglish, Mode=OneWay}" />
                 </MenuItem>
+                <MenuItem x:Name="InstrumentExitMenuItem" Header="{DynamicResource Overlay_AutoExit}"
+                          IsCheckable="True" Click="InstrumentExit_OnClick" />
                 <MenuItem Header="{DynamicResource Menu_Notifications}"
                           SubmenuOpened="MenuItem_OnSubmenuOpened">
                     <MenuItem x:Name="OcrCompletionNotificationMenuItem"

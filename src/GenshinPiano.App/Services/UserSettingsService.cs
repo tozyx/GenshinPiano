@@ -31,6 +31,8 @@ public sealed record UserSettings
 
 public sealed record PracticeUserSettings
 {
+    public PracticeGrid? OverlayGrid { get; init; }
+    public bool ExitWhenInstrumentCloses { get; init; } = true;
     public double InputDelayMs { get; init; }
     public double PlaybackSpeed { get; init; } = 1;
 
@@ -132,6 +134,8 @@ public interface IUserSettingsService
     void SetPianoRollRowHeight(double value);
 
     void SetPracticePlaybackSpeed(double value);
+    void SetPracticeGrid(PracticeGrid grid);
+    void SetExitWhenInstrumentCloses(bool enabled);
 
     void SetPracticeNoteSpacing(double value);
     void SetPracticeInputDelay(double value);
@@ -228,6 +232,12 @@ public sealed class UserSettingsService : IUserSettingsService
             Update(Current with { Editor = Current.Editor with { NaturalSustain = value } });
         }
     }
+
+    public void SetExitWhenInstrumentCloses(bool enabled) =>
+        Update(Current with { Practice = Current.Practice with { ExitWhenInstrumentCloses = enabled } });
+
+    public void SetPracticeGrid(PracticeGrid grid) =>
+        Update(Current with { Practice = Current.Practice with { OverlayGrid = grid } });
 
     public void SetPracticePlaybackSpeed(double value)
     {
