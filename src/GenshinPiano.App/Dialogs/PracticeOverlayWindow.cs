@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using GenshinPiano.App.Controls;
 using GenshinPiano.App.Services;
 using GenshinPiano.Application.Playback;
 using GenshinPiano.Core.Playback;
@@ -38,6 +39,7 @@ internal sealed class PracticeOverlayWindow : Window
     private TimeSpan? _resumePosition;
     private readonly PracticeReturnWindow _returnWindow = new();
     private readonly Border _statusPanel;
+    private readonly OverlayKeyPreview _keyPreview;
     private readonly HashSet<int> _held = [];
     private readonly Canvas _canvas = new();
     private bool _previewRequested, _alignmentFailed;
@@ -65,11 +67,14 @@ internal sealed class PracticeOverlayWindow : Window
     private long _scanAt;
     private int _revision;
     private nint _handle, _target;
+    private int _inputProcess;
+    private CancellationTokenSource? _broker;
     private (int X, int Y, int W, int H) _bounds;
 
     public PracticeOverlayWindow(PracticeSession session, WindowsGlobalEscapeListener input, IUserSettingsService settings)
     {
         _session = session;
+        _keyPreview = new OverlayKeyPreview(session);
         _input = input;
         _settings = settings;
         _grid = settings.Current.Practice.OverlayGrid is { IsValid: true } grid ? grid : null;
@@ -101,6 +106,7 @@ internal sealed class PracticeOverlayWindow : Window
         }
         _stateIcon.SetResourceReference(Shape.FillProperty, "OverlayIconBrush");
         _canvas.Children.Add(_stateIcon);
+        _canvas.Children.Add(_keyPreview);
     }
 
     private static Border PanelFor(UIElement content) => new()
@@ -160,7 +166,6 @@ internal sealed class PracticeOverlayWindow : Window
         // WS_EX_TRANSPARENT | WS_EX_NOACTIVATE on the layered WPF window.
         SetWindowLong(_handle, -20, GetWindowLong(_handle, -20) | 0x08000020);
         _session.NoteMissed += OnMissed;
-        _input.PracticeKeyChanged += KeyChanged;
         _timer.Tick += Track;
         _timer.Start();
         if (focusTarget) _guard.TryFocusFirstPlaybackTarget();
@@ -175,11 +180,50 @@ internal sealed class PracticeOverlayWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _timer.Stop();
+        _broker?.Cancel();
         _session.NoteMissed -= OnMissed;
         _input.PracticeKeyChanged -= KeyChanged;
         _target = 0;
         _session.Pause();
         base.OnClosed(e);
+    }
+
+    private void SelectInput(nint hwnd)
+    {
+        var pid = PracticeInputBroker.WindowProcess(hwnd);
+        if (pid == _inputProcess) return;
+        _inputProcess = pid;
+        _held.Clear();
+        _broker?.Cancel();
+        _broker = null;
+        _input.PracticeKeyChanged -= KeyChanged;
+        if (PracticeInputBroker.NeedsElevation(pid))
+        {
+            _broker = new CancellationTokenSource();
+            ListenElevatedAsync(pid, _broker);
+        }
+        else _input.PracticeKeyChanged += KeyChanged;
+    }
+
+    private async void ListenElevatedAsync(int pid, CancellationTokenSource lifetime)
+    {
+        try
+        {
+            await PracticeInputBroker.ListenAsync(pid, KeyChanged, lifetime.Token);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or System.IO.IOException
+            or OperationCanceledException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            if (lifetime.IsCancellationRequested) return;
+            ExitStatus = ex is System.ComponentModel.Win32Exception { NativeErrorCode: 1223 }
+                ? "Overlay_ElevationCancelled" : "Overlay_ElevationFailed";
+            StopAndReturn();
+        }
+        finally
+        {
+            if (_broker == lifetime) _broker = null;
+            lifetime.Dispose();
+        }
     }
 
     private void Track(object? sender, EventArgs e)
@@ -243,6 +287,7 @@ internal sealed class PracticeOverlayWindow : Window
             SetWindowPos(_handle, -1, origin.X, origin.Y, rect.Right, rect.Bottom, 0x0010);
             if (!_returnWindow.IsVisible) _returnWindow.Show();
             PositionReturnButton();
+            SelectInput(hwnd);
         }
         if (!_scanning && !_manual && !_calibrating && !_session.IsRunning && Environment.TickCount64 >= _scanAt)
             DetectGrid(hwnd);
@@ -342,6 +387,7 @@ internal sealed class PracticeOverlayWindow : Window
                     _scanAt = 0;
                     return;
                 case 0x75: Calibrate(); return; // F6
+                case 0x20: // Space
                 case 0x78: // F9
                     if (_grid == null || _calibrating || _missing > 0) return;
                     _previewUntil = 0;
@@ -441,6 +487,22 @@ internal sealed class PracticeOverlayWindow : Window
             $"{FindResource("Practice_Combo")} {_session.Combo}    {FindResource("Practice_Accuracy")} {accuracy}";
         if (instruction != null) caption += "\n\n" + FindResource(instruction);
         if (_label.Text != caption) _label.Text = caption;
+        const double approachExpansion = .48;
+        var keyDiameter = _grid == null ? 0 : Math.Min(
+            (_grid.Right - _grid.Left) * _canvas.ActualWidth / 6,
+            (_grid.Bottom - _grid.Top) * _canvas.ActualHeight / 2) * .74;
+        if (_grid is { } keyboard)
+        {
+            // Keep the strip clear of the largest approach ring, even while paused.
+            var radius = keyDiameter * (1 + approachExpansion) / 2;
+            var top = keyboard.Top * _canvas.ActualHeight - radius - 10 - _keyPreview.Height;
+            var width = Math.Min(_keyPreview.MaxWidth, Math.Max(0, _canvas.ActualWidth * .46 - 12));
+            _keyPreview.Width = width;
+            Canvas.SetLeft(_keyPreview, Math.Clamp((keyboard.Left + keyboard.Right) * _canvas.ActualWidth / 2
+                - width / 2, 0, _canvas.ActualWidth - width));
+            Canvas.SetTop(_keyPreview, Math.Max(0, top));
+        }
+        _keyPreview.Update(_grid != null && !_calibrating && !preview && _missing == 0);
 
         var showIcon = !preview && instruction is "Overlay_ResumeHint" or "Overlay_StartHint";
         _stateIcon.Visibility = showIcon ? Visibility.Visible : Visibility.Hidden;
@@ -472,30 +534,40 @@ internal sealed class PracticeOverlayWindow : Window
                 continue;
             }
             var (x, y) = _grid.Center(key);
-            var size = Math.Min((_grid.Right - _grid.Left) * ActualWidth / 6,
-                                (_grid.Bottom - _grid.Top) * ActualHeight / 2) * .74;
+            var size = keyDiameter;
+            var focused = false;
+            var feedback = false;
             if (_feedback.TryGetValue(key, out var flash) && flash.Until > now)
+            {
+                feedback = true;
                 ring.Stroke = flash.Color;
+            }
             else if (!_session.IsRunning)
                 ring.Stroke = alignment;
             else if (_session.IsMatched(key))
+            {
+                feedback = true;
                 ring.Stroke = Brushes.SpringGreen;
+            }
             else if (_session.CurrentStep?.KeysDown.Contains(key) == true)
             {
-                ring.Stroke = progress >= 1 ? focus : approach;
-                size *= 1 + .48 * (1 - progress);
+                focused = progress >= 1;
+                ring.Stroke = focused ? focusEdge : approach;
+                size *= 1 + approachExpansion * (1 - progress);
             }
             else
             {
                 ring.Visibility = edge.Visibility = Visibility.Hidden;
                 continue;
             }
-            var focused = ring.Stroke == focus;
-            var outline = focused ? 1.5 : 1;
-            ring.StrokeThickness = focused ? 5 : preview ? 2 : 3;
+            ring.Fill = focused ? focus : null;
+            const double outline = 1;
+            // WPF draws the stroke inside the ellipse, keeping the outer diameter fixed.
+            ring.StrokeThickness = feedback ? 6 : preview ? 2 : 3;
             edge.StrokeThickness = ring.StrokeThickness + 2 * outline;
-            edge.Stroke = focused ? focusEdge : preview ? alignmentEdge : ink;
-            ring.Visibility = edge.Visibility = Visibility.Visible;
+            edge.Stroke = preview ? alignmentEdge : ink;
+            ring.Visibility = Visibility.Visible;
+            edge.Visibility = focused || feedback ? Visibility.Hidden : Visibility.Visible;
             ring.Width = ring.Height = size;
             edge.Width = edge.Height = size + 2 * outline;
             Canvas.SetLeft(edge, x * ActualWidth - size / 2 - outline);

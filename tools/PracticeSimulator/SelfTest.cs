@@ -124,8 +124,13 @@ internal sealed partial class Simulator
             Check(WindowFromPoint(new System.Drawing.Point((int)center.X, (int)center.Y)) ==
                 new System.Windows.Interop.WindowInteropHelper(returnWindow).Handle, "return button receives pointer");
             var statusLabel = (TextBlock)((Border)((Grid)((Grid)overlay.Content).Children[1]).Children[1]).Child;
+            var preview = canvas.Children.OfType<GenshinPiano.App.Controls.OverlayKeyPreview>().Single();
             for (var i = 0; i < 35 && !pauseIcon.IsVisible; i++) await Task.Delay(100);
             var playShape = pauseIcon.Data;
+            Check(preview.IsVisible && preview.RenderSize.Width > 0 &&
+                preview.PointToScreen(new Point(0, preview.ActualHeight)).Y <
+                _board.PointToScreen(Center(_pads['Q'])).Y - _pads['Q'].ActualHeight / 2,
+                "key preview above first row");
             foreach (var theme in Enum.GetValues<AppTheme>())
             foreach (var scheme in Enum.GetValues<AppColorScheme>())
             {
@@ -139,12 +144,13 @@ internal sealed partial class Simulator
                         $"shared {role} color {theme} {scheme}");
             }
             Check(pauseIcon.IsVisible && playShape != null && rings.All(r => !r.IsVisible) &&
-                statusLabel.Text.EndsWith("\n\n按 F9 开始", StringComparison.Ordinal), "ready play icon and third-line start");
+                statusLabel.Text.EndsWith("\n\n按 F9 或空格开始", StringComparison.Ordinal), "ready play icon and third-line start");
             await Press(0x74);
             for (var i = 0; i < 35 && !rings.All(r => r.IsVisible); i++) await Task.Delay(100);
             VerifyAlignment();
             Check(settings.Current.Practice.OverlayGrid == null, "automatic alignment without saved calibration");
             Check(rings.All(r => r.Stroke == ColorFor("Alignment")), "themed alignment rings");
+            Check(!preview.IsVisible, "alignment hides key preview");
             _scale = .8;
             Width -= 90; Height -= 40;
             LayoutPads();
@@ -176,26 +182,33 @@ internal sealed partial class Simulator
             await Task.Delay(850);
             Check(pauseIcon.IsVisible && rings.All(r => !r.IsVisible), "no permanent calibration rings after resize");
             await Press(0x78);
-            Check(session.IsRunning && rings.Count(r => r.IsVisible && r.Stroke == ColorFor("Focus") &&
-                r.StrokeThickness == 5) == 2, "follow chord");
+            var playingTop = Canvas.GetTop(preview);
+            Check(session.IsRunning && rings.Count(r => r.IsVisible && r.Fill == ColorFor("Focus") &&
+                r.Stroke == ColorFor("FocusEdge") && r.Fill.Opacity is > 0 and < 1 && r.Opacity == 1) == 2, "follow chord");
             palettes[palettes.Count - 1] = ThemePalette.Create(AppTheme.Dark, AppColorScheme.Purple);
             await Task.Delay(100);
             var edges = canvas.Children.OfType<Canvas>().Single().Children.OfType<Ellipse>();
-            Check(rings.Count(r => r.IsVisible && r.Stroke == ColorFor("Focus")) == 2 &&
-                edges.Count(r => r.IsVisible && r.Stroke == ColorFor("FocusEdge") && r.StrokeThickness == 8) == 2,
-                "focused chord and outline follow theme change");
+            Check(rings.Count(r => r.IsVisible && r.Fill == ColorFor("Focus") && r.Stroke == ColorFor("FocusEdge")) == 2 &&
+                !edges.Any(r => r.IsVisible),
+                "chord fill and single dark border follow theme");
+            var diameter = rings.First(r => r.IsVisible).Width;
+            bool HasFeedback(Brush color) => rings.Any(r => r.IsVisible && r.Stroke == color &&
+                r.Fill == null && r.StrokeThickness == 6 && r.Width == diameter) && !edges.Any(r => r.IsVisible);
             await Press('Z');
-            Check(session.Index == 0 && session.Attempts == 1 && rings.Any(r => r.Stroke == Brushes.Tomato), "wrong key");
+            Check(session.Index == 0 && session.Attempts == 1 && HasFeedback(Brushes.Tomato), "wrong key");
             overlay.SimulateKey('A', true);
             await Press('A');
-            Check(session.Index == 0 && session.Hits == 1 && session.Attempts == 2, "held key and partial chord");
-            await Press(0x78);
-            Check(session.IsPaused && pauseIcon.IsVisible && pauseIcon.Opacity is > 0 and < 1 &&
+            Check(session.Index == 0 && session.Hits == 1 && session.Attempts == 2 &&
+                HasFeedback(Brushes.SpringGreen), "held key and partial chord");
+            overlay.SimulateKey(0x20, true);
+            await Press(0x20);
+            Check(Canvas.GetTop(preview) == playingTop, "pause hint leaves preview anchored");
+            Check(session.IsPaused && preview.IsVisible && pauseIcon.IsVisible && pauseIcon.Opacity is > 0 and < 1 &&
                 rings.All(r => !r.IsVisible) && pauseIcon.Data != playShape &&
-                statusLabel.Text.EndsWith("\n\n按 F9 继续", StringComparison.Ordinal), "pause hides rings and shows resume hint");
+                statusLabel.Text.EndsWith("\n\n按 F9 或空格继续", StringComparison.Ordinal), "pause hides rings and shows resume hint");
             var iconCenter = pauseIcon.PointToScreen(new Point(pauseIcon.ActualWidth / 2, pauseIcon.ActualHeight / 2));
             Check((iconCenter - _board.PointToScreen(Center(_pads['F']))).Length < 3, "pause centered on keyboard");
-            await Press(0x78);
+            await Press(0x20);
             Check(session.IsRunning && session.Hits == 1 && !pauseIcon.IsVisible, "resume partial chord");
             Hide();
             await Task.Delay(350);
@@ -206,7 +219,7 @@ internal sealed partial class Simulator
             for (var i = 0; i < 30 && !pauseIcon.IsVisible; i++) await Task.Delay(100);
             Check(pauseIcon.IsVisible && rings.All(r => !r.IsVisible), "focus pause has no rings");
             await Press(0x78); await Press('S'); await Press('D');
-            Check(session.IsComplete && session.Combo == 2, "resume and finish");
+            Check(session.IsComplete && session.Combo == 2 && !preview.IsVisible, "resume and finish");
             session.SetTimedMode(true);
             await Press(0x78);
             await Task.Delay(200);
@@ -226,7 +239,7 @@ internal sealed partial class Simulator
             Check(session.Index == 0 && session.Hits == 0 && session.Attempts == 0 && session.Combo == 0 &&
                 !session.IsRunning && returns == 0 && overlay.IsVisible && returnWindow.IsVisible &&
                 pauseIcon.IsVisible && pauseIcon.Data == playShape && rings.All(r => !r.IsVisible) &&
-                statusLabel.Text.EndsWith("\n\n按 F9 开始", StringComparison.Ordinal), "F10 resets progress with play icon");
+                statusLabel.Text.EndsWith("\n\n按 F9 或空格开始", StringComparison.Ordinal), "F10 resets progress with play icon");
             await Press(0x78);
             clock.Now += 1200;
             await Press('A');

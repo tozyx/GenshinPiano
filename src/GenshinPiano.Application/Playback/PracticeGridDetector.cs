@@ -49,13 +49,32 @@ public static class PracticeGridDetector
             }
 
             double d = right - left;
-            if (d < Math.Max(12, width * .02) || d > width / 7.0 ||
-                Math.Abs(bottom - top - d) > d * .1 || points.Count < d * 2) continue;
+            if (d < Math.Max(12, width * .02) || d > width / 7.0 || points.Count < d * 2) continue;
             var cx = (left + right) * .5;
+            var faceArea = points.Count;
+            // The white shortcut label can join the disk. Only trim a narrow,
+            // centered extension so the label doesn't pull the fitted center down.
+            if (faces && bottom - top > d * 1.1 && bottom - top <= d * 1.35)
+            {
+                var diskBottom = top + (right - left);
+                foreach (var i in points)
+                {
+                    if (i / width <= diskBottom) continue;
+                    if (Math.Abs(i % width - cx) > d * .25)
+                    {
+                        faceArea = 0;
+                        break;
+                    }
+                    faceArea--;
+                }
+                if (faceArea == 0) continue;
+                bottom = diskBottom;
+            }
+            if (Math.Abs(bottom - top - d) > d * .1) continue;
             var cy = (top + bottom) * .5;
             if (faces)
             {
-                var fill = points.Count / (d * d);
+                var fill = faceArea / (d * d);
                 if (fill is >= .36 and <= .88)
                     circles.Add(new Circle(cx + .5, cy + .5, d));
                 if (circles.Count > 100) return null;

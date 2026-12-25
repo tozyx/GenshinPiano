@@ -54,7 +54,7 @@ public sealed class WindowsGlobalEscapeListener : IDisposable
         {
             var key = Marshal.ReadInt32(data);
             var id = (int)message;
-            if ((key is VirtualKeyEscape or 0x74 or 0x75 or 0x78 or 0x79 ||
+            if ((key is VirtualKeyEscape or 0x20 or 0x74 or 0x75 or 0x78 or 0x79 ||
                  "QWERTYUASDFGHJZXCVBNM".Contains((char)key)) &&
                 id is KeyDownMessage or KeyUpMessage or SystemKeyDownMessage or SystemKeyUpMessage)
             {

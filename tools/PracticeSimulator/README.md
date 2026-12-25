@@ -1,6 +1,6 @@
 # 练习模拟器
 
-在仓库根目录运行 `dotnet run --project tools/PracticeSimulator`，再打开 Debug 版 GenshinPiano，在练习页选择跟弹或节奏模式并点击「游戏内跟弹」。切到模拟器，看到播放图标后按 F9。按减号或加号调整间距，按 F5 重新自动识别。先按 F6 进入手动校准，再指向 Q、M 中心各按一次 F6。按 F10 结束并清空进度，保留浮窗，按 Esc 结束并留在模拟器。模拟器无音频。
+在仓库根目录运行 `dotnet run --project tools/PracticeSimulator`，再打开 Debug 版 GenshinPiano，在练习页选择跟弹或节奏模式并点击「游戏内跟弹」。切到模拟器，看到播放图标后按 F9 或空格。按减号或加号调整间距，按 F5 重新自动识别。先按 F6 进入手动校准，再指向 Q、M 中心各按一次 F6。按 F10 结束并清空进度，保留浮窗，按 Esc 结束并留在模拟器。模拟器无音频。
 
 在仓库根目录运行 `dotnet run --project tools/PracticeSimulator -- --detect "截图1.jpg" "截图2.png"`，可离线输出截图尺寸及推算的 Q、M 中心坐标（像素）。未检测到时输出 `miss`。
 

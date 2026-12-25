@@ -86,11 +86,11 @@
 ### 游戏内跟弹
 
 1. 在练习页打开曲谱，关闭音游，选择「跟弹模式」或「节奏模式」及速度，点击「游戏内跟弹」。
-2. 切到窗口化或无边框的原神并打开乐器。程序在本机内存中分析游戏窗口画面，自动定位 21 个琴键，不保存截图。识别失败时会尝试上次保存的位置。看到播放图标后按 F9 开始。按 F5 检测成功或完成 F6 校准后会显示全部琴键圆圈 1.5 秒。若自动校准失败或位置偏移，先按 F6 进入手动校准，再将鼠标移到 Q 键中心按第二次 F6，最后移到 M 键中心按第三次 F6。本次悬浮练习将优先使用手动位置，按 F5 可立即重新自动识别。
-3. 按 F9 开始或暂停。跟弹模式等你按齐金色提示的全部琴键。节奏模式中蓝圈收缩到金色时按键，漏按后自动前进。绿色表示命中，红色表示错按或漏按。
-4. 点击「游戏内跟弹」后，软件会尝试切到原神，调试版优先切到已打开的模拟器。切出游戏自动暂停，返回后按 F9 继续。完成后按 F9 重练。暂停时琴键区只显示半透明暂停图标。按 F10 结束并清空当前练习进度，保留浮窗，按 F9 从头开始。点击中央信息框右侧的停止按钮可返回软件。按 Esc 退出练习，留在原神。游戏客户区至少需要 800 × 450 像素。默认情况下，程序确认琴键出现后每 500 毫秒检查一次，连续三次确认琴键消失后结束跟弹并留在游戏。首次消失时暂停判定，短暂遮挡恢复后继续。黑屏或截图失败不算消失。可在「设置」中关闭「乐器界面关闭时自动结束跟弹」。
+2. 切到窗口化或无边框的原神并打开乐器。程序在本机内存中分析游戏窗口画面，自动定位 21 个琴键，不保存截图。识别失败时会尝试上次保存的位置。看到播放图标后按 F9 或空格开始。按 F5 检测成功或完成 F6 校准后会显示全部琴键圆圈 1.5 秒。若自动校准失败或位置偏移，先按 F6 进入手动校准，再将鼠标移到 Q 键中心按第二次 F6，最后移到 M 键中心按第三次 F6。本次悬浮练习将优先使用手动位置，按 F5 可立即重新自动识别。
+3. 按 F9 或空格开始或暂停。状态栏下方的预览条居中高亮当前按键，右侧最多显示后续四步，用 + 连接的按键需要一起弹。跟弹模式等你按齐金色提示的全部琴键。节奏模式中蓝圈收缩到金色时按键，漏按后自动前进。绿色表示命中，红色表示错按或漏按。
+4. 点击「游戏内跟弹」后，软件会尝试切到原神，调试版优先切到已打开的模拟器。切出游戏自动暂停，返回后按 F9 或空格继续。完成后按 F9 或空格重练。暂停时琴键区只显示半透明暂停图标。按 F10 结束并清空当前练习进度，保留浮窗，按 F9 或空格从头开始。点击中央信息框右侧的停止按钮可返回软件。按 Esc 退出练习，留在原神。游戏客户区至少需要 800 × 450 像素。默认情况下，程序确认琴键出现后每 500 毫秒检查一次，连续三次确认琴键消失后结束跟弹并留在游戏。首次消失时暂停判定，短暂遮挡恢复后继续。黑屏或截图失败不算消失。可在「设置」中关闭「乐器界面关闭时自动结束跟弹」。
 
-悬浮窗只在国服或国际服游戏窗口位于前台时显示。此模式不发送模拟按键，所有按键仍会传给游戏，包括快捷键。
+悬浮窗只在国服或国际服游戏窗口位于前台时显示。此模式不发送模拟按键，所有按键仍会传给游戏，包括快捷键。当原神位于前台且检测到只有游戏以管理员权限运行时，Windows 会请求授权启动独立的练习按键助手。主程序保持普通权限。取消授权会关闭浮窗并返回练习页。助手只在目标游戏位于前台时转发琴键和跟弹快捷键。暂停、F10 重置或切出游戏会保留助手，关闭浮窗或退出软件后助手自动退出。
 
 ### 游戏内演奏
 
@@ -101,7 +101,7 @@
 5. 播放期间在游戏窗口按 `Esc` 可暂停并释放当前按键。
 6. `Shift + F5` 停止播放；结束、停止或异常退出时软件会尝试释放全部模拟按键。
 
-如果游戏以管理员权限运行，Windows 不允许普通权限进程向其注入按键。此时需要由用户右键以管理员身份启动 GenshinPiano。软件不会自动申请管理员权限。
+如果游戏以管理员权限运行，Windows 不允许普通权限进程向其注入按键。此时需要由用户右键以管理员身份启动 GenshinPiano。自动演奏不会调用跟弹助手或自动申请管理员权限。
 
 ### MIDI 与旧版曲谱
 
@@ -249,11 +249,11 @@ See [Practice and rhythm-game guide](PRACTICE.md) for details.
 ### In-game practice
 
 1. Open a score on the practice page, turn off rhythm game, select Follow or Timed and a speed, then click **In-game**.
-2. Open the instrument in windowed or borderless Genshin Impact. The app detects the 21 keys locally in memory without saving screenshots. If detection fails it tries the last saved alignment. Press F9 when the play icon appears. Successful F5 or F6 alignment previews all rings for 1.5 seconds. If alignment fails or looks off, press F6 once to enter calibration, again over Q, then once more over M. Press F5 to run automatic detection again.
-3. Press F9 to start or pause. Follow waits for all gold keys. In Timed mode, play when blue rings shrink to gold. Missed notes advance automatically. Green indicates a hit, red a wrong or missed note.
-4. In-game practice tries to focus the game, prioritizing the running simulator in Debug builds. Switching away pauses practice. F9 resumes or restarts after completion. Pausing replaces the rings with a translucent pause icon. F10 clears progress and keeps the overlay open. Press F9 to start over. Click the stop button next to the status panel to return to the app. Esc ends practice and leaves Genshin in focus. The game client area must be at least 800 × 450 pixels. Once the keys are visible, the app checks every 500 ms. The first missing frame suspends judgment. Three consecutive misses end practice without leaving the game. Black or unavailable frames do not count. Disable this behavior in Settings.
+2. Open the instrument in windowed or borderless Genshin Impact. The app detects the 21 keys locally in memory without saving screenshots. If detection fails it tries the last saved alignment. Press F9 or Space when the play icon appears. Successful F5 or F6 alignment previews all rings for 1.5 seconds. If alignment fails or looks off, press F6 once to enter calibration, again over Q, then once more over M. Press F5 to run automatic detection again.
+3. Press F9 or Space to start or pause. The strip below the status highlights the current step in the center and shows up to four upcoming steps on the right. Play keys joined by + together. Follow waits for all gold keys. In Timed mode, play when blue rings shrink to gold. Missed notes advance automatically. Green indicates a hit, red a wrong or missed note.
+4. In-game practice tries to focus the game, prioritizing the running simulator in Debug builds. Switching away pauses practice. F9 or Space resumes or restarts after completion. Pausing replaces the rings with a translucent pause icon. F10 clears progress and keeps the overlay open. Press F9 or Space to start over. Click the stop button next to the status panel to return to the app. Esc ends practice and leaves Genshin in focus. The game client area must be at least 800 × 450 pixels. Once the keys are visible, the app checks every 500 ms. The first missing frame suspends judgment. Three consecutive misses end practice without leaving the game. Black or unavailable frames do not count. Disable this behavior in Settings.
 
-The overlay appears only while the Chinese or global game client has focus. Practice sends no simulated keys. All keystrokes, including shortcuts, still reach the game.
+The overlay appears only while the Chinese or global game client has focus. Practice sends no simulated keys. All keystrokes, including shortcuts, still reach the game. When the game comes into focus and only the game runs elevated, Windows asks for approval to start a separate practice input helper. The main app keeps its original privileges. Cancelling closes the overlay and returns to practice. The helper forwards only instrument keys and practice shortcuts while the target game has focus. Pausing, pressing F10 or switching away keeps the helper open. Closing the overlay or exiting the app stops it.
 
 ### In-game playback
 
@@ -261,7 +261,7 @@ Press the sidebar play button or `F5`, then focus `YuanShen.exe` or `GenshinImpa
 starts after a three-second countdown, pauses when the game loses focus, and resumes when it returns.
 Press `Esc` in the game to pause and release held keys, or `Shift + F5` to stop.
 
-If the game runs elevated, start GenshinPiano manually as administrator as well. The application does
+If the game runs elevated, start GenshinPiano manually as administrator as well. Automatic playback does
 not request elevation automatically.
 
 ### MIDI, legacy files, and OCR

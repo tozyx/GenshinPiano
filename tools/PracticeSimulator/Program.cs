@@ -56,7 +56,7 @@ internal sealed partial class Simulator : Window
         var info = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         info.Children.Add(new TextBlock
         {
-            Text = "练习模拟器     /     F5 自动    F6 手动     F9 开始或暂停     F10 结束     Esc 留在原神",
+            Text = "练习模拟器     /     F5 自动    F6 手动     F9 或空格开始或暂停     F10 结束     Esc 留在原神",
             Foreground = Brushes.LightCyan, FontSize = 17, Margin = new Thickness(0,0,0,8)
         });
         info.Children.Add(_status);

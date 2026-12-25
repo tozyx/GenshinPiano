@@ -43,9 +43,8 @@ internal static class ThemePalette
         "RadioButtonCheckOuterEllipseCheckedFillPressed", "ToggleButtonBackgroundCheckedPressed",
     ];
 
-    public static ResourceDictionary Create(AppTheme theme, AppColorScheme scheme)
-    {
-        var colors = (theme, scheme) switch
+    private static Palette GetPalette(AppTheme theme, AppColorScheme scheme) =>
+        (theme, scheme) switch
         {
             (AppTheme.Light, AppColorScheme.Blue) => new Palette("#2563A9", "#DCEBFA", "#F4F6F8", "#E9EDF2", "#FFFFFF", "#FFFFFF", "#C7CFD9"),
             (AppTheme.Dark, AppColorScheme.Blue) => new Palette("#7EB6FF", "#253D59", "#20252D", "#181C23", "#1C2129", "#282E38", "#414B59"),
@@ -59,6 +58,10 @@ internal static class ThemePalette
             (AppTheme.Dark, AppColorScheme.Pink) => new Palette("#F0A0C4", "#512E40", "#2D2229", "#23191F", "#281D24", "#382932", "#604452"),
             _ => throw new ArgumentOutOfRangeException(nameof(scheme)),
         };
+
+    public static ResourceDictionary Create(AppTheme theme, AppColorScheme scheme)
+    {
+        var colors = GetPalette(theme, scheme);
         var resources = new ResourceDictionary();
         var accent = Brush(colors.Accent);
         resources["AccentBrush"] = accent;
@@ -75,8 +78,9 @@ internal static class ThemePalette
         resources["OverlayAlignmentBrush"] = Brush(soft, .88);
         resources["OverlayAlignmentEdgeBrush"] = Brush(ink, .7);
         resources["OverlayApproachBrush"] = Brush(approach);
-        resources["OverlayFocusBrush"] = Brush(focus);
-        resources["OverlayFocusEdgeBrush"] = Brush(ink);
+        resources["OverlayFocusBrush"] = Brush(focus, .55);
+        resources["OverlayFocusEdgeBrush"] = theme == AppTheme.Light
+            ? accent : Brush(GetPalette(AppTheme.Light, scheme).Accent);
         resources["OverlayIconBrush"] = Brush(soft);
         resources["OverlayInkBrush"] = Brush(ink);
         resources["OverlayKeyTextBrush"] = Brush(soft);

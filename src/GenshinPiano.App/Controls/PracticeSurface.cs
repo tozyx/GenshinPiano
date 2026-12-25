@@ -46,8 +46,8 @@ public sealed class PracticeSurface : FrameworkElement
 
     private void RenderFilm(object? sender, EventArgs e)
     {
-        var progress = Math.Clamp(_filmClock.Elapsed.TotalMilliseconds / 320, 0, 1);
-        _filmPosition = _filmFrom + (_filmTo - _filmFrom) * (1 - Math.Pow(1 - progress, 3));
+        var progress = Math.Clamp(_filmClock.Elapsed.TotalMilliseconds / PracticeFilmStrip.DurationMs, 0, 1);
+        _filmPosition = PracticeFilmStrip.Interpolate(_filmFrom, _filmTo, progress);
         InvalidateVisual();
         if (progress < 1) return;
         CompositionTarget.Rendering -= RenderFilm;
@@ -501,32 +501,22 @@ public sealed class PracticeSurface : FrameworkElement
         DrawingContext dc, double width, Brush accent, Brush ink, Brush muted, Brush background, Brush border)
     {
         if (_practiceSequence.Count == 0) return;
-        const int visibleRadius = 4;
-        var centerX = width / 2;
-        var y = 82d;
         var slotWidth = Math.Clamp(width * .085, 58, 96);
-        for (var offset = -visibleRadius; offset <= visibleRadius; offset++)
+        foreach (var (stepIndex, rect, opacity) in PracticeFilmStrip.Layout(
+                     _practiceSequence.Count, _filmPosition, width, 106, slotWidth, 4))
         {
-            var stepIndex = (int)Math.Round(_filmPosition) + offset;
-            if (stepIndex < 0 || stepIndex >= _practiceSequence.Count) continue;
-            var distance = stepIndex - _filmPosition;
-            var focus = Math.Max(0, 1 - Math.Abs(distance));
             var isCurrent = stepIndex == _practiceIndex;
-            var itemWidth = slotWidth * (1 + .12 * focus);
-            var itemHeight = 40 + 8 * focus;
-            var x = centerX + distance * (slotWidth + 10) - itemWidth / 2;
-            var rect = new Rect(x, y, itemWidth, itemHeight);
             _noteTargets.Add((rect, stepIndex));
             var itemBrush = isCurrent
                 ? GetBrush("AccentSurfaceBrush", Color.FromRgb(220, 235, 250))
                 : background;
-            dc.PushOpacity(isCurrent ? 1 : Math.Max(.32, .72 - Math.Abs(offset) * .1));
+            dc.PushOpacity(isCurrent ? 1 : opacity);
             var marked = stepIndex == _bookmarkIndex;
             var marker = GetBrush("PracticeCursorBrush", Colors.Coral);
             dc.DrawRoundedRectangle(marked ? marker : itemBrush, new Pen(marked ? marker : isCurrent ? accent : border, isCurrent ? 2.2 : 1), rect, 9, 9);
-            DrawText(dc, string.Join("+", _practiceSequence[stepIndex]), isCurrent ? 15 : 12,
+            DrawText(dc, string.Join("+", _practiceSequence[stepIndex]), isCurrent ? 15 : 13,
                 isCurrent ? FontWeights.Bold : FontWeights.SemiBold,
-                isCurrent ? ink : muted, new Point(rect.X, rect.Y + (isCurrent ? 13 : 11)),
+                stepIndex >= _practiceIndex ? ink : muted, new Point(rect.X, rect.Y + (isCurrent ? 13 : 11)),
                 rect.Width, TextAlignment.Center);
             dc.Pop();
         }

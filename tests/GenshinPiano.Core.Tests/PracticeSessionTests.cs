@@ -190,6 +190,29 @@ public sealed class PracticeSessionTests
         Assert.InRange(Math.Abs(result.Bottom * height - (height / 2 + 2 * pitch)), 0, 1);
     }
 
+    [Theory]
+    [InlineData(10, 10)]
+    [InlineData(12, 14)]
+    public void AutoAlignment_AttachedShortcutLabelsDoNotShiftCenters(int halfWidth, int extension)
+    {
+        const int width = 1000, height = 600, radius = 28;
+        var pixels = new byte[width * height];
+        for (var i = 0; i < 21; i++)
+        {
+            int cx = 230 + i % 7 * 90, cy = 360 + i / 7 * 75;
+            for (int y = -radius; y <= radius; y++)
+            for (int x = -radius; x <= radius; x++)
+                if (x*x + y*y <= radius*radius) pixels[(cy+y)*width + cx+x] = 240;
+            for (int y = radius - 5; y <= radius + extension; y++)
+            for (int x = -halfWidth; x <= halfWidth; x++)
+                pixels[(cy+y)*width + cx+x] = 255;
+        }
+        var grid = PracticeGridDetector.Detect(pixels, width, height);
+        Assert.NotNull(grid);
+        Assert.InRange(grid.Top * height, 359, 361);
+        Assert.InRange(grid.Bottom * height, 509, 511);
+    }
+
     [Fact]
     public void AutoAlignment_BrightPadsWithMissingCornersAndDistractors()
     {
