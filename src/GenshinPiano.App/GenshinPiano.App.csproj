@@ -9,7 +9,7 @@
     <RootNamespace>GenshinPiano.App</RootNamespace>
     <ApplicationIcon>Assets\Icons\GenshinPiano.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2026.0-dev</Version>
+    <Version>2027.0-dev</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\GenshinPiano.Application\GenshinPiano.Application.csproj" />
